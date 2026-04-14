@@ -4,122 +4,204 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { auth, db } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { collection, addDoc, onSnapshot, query, where, deleteDoc, doc, updateDoc } from 'firebase/firestore';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../App';
 
-export default function Home() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [titulo, setTitulo] = useState('');
-  const [licao, setLicao] = useState('');
-  const [erros, setErros] = useState<any[]>([]);
-  const [dataResolvido, setDataResolvido] = useState(new Date());
+export default function Home({ navigation }: any) {
+  const [glitch, setGlitch] = useState('');
+  const [patch, setPatch] = useState('');
+  const [logs, setLogs] = useState<any[]>([]);
+  const [dataFix, setDataFix] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [modalExcluir, setModalExcluir] = useState(false);
-  const [idParaDeletar, setIdParaDeletar] = useState('');
+  const [modalDelete, setModalDelete] = useState(false);
+  const [idToDelete, setIdToDelete] = useState('');
 
-  const colRef = collection(db, "mistakes");
+  const colRef = collection(db, "mistakes_pastel");
 
   useEffect(() => {
-    const q = query(colRef, where("userId", "==", auth.currentUser?.uid));
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const q = query(colRef, where("userId", "==", user.uid));
     const unsub = onSnapshot(q, (snap) => {
-      setErros(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     });
     return unsub;
   }, []);
 
-  const salvar = async () => {
-    if (!titulo || !licao) return Alert.alert("Aviso", "Preencha os campos!");
-    const obj = { titulo, licao, data: dataResolvido, userId: auth.currentUser?.uid };
-    
-    if (editId) {
-      await updateDoc(doc(db, "mistakes", editId), obj);
-      setEditId(null);
-    } else {
-      await addDoc(colRef, obj);
+  const salvarLog = async () => {
+    if (!glitch || !patch) return Alert.alert("Atenção", "Preencha o erro e a solução.");
+
+    const obj = {
+      glitch,
+      patch,
+      data: dataFix,
+      userId: auth.currentUser?.uid
+    };
+
+    try {
+      if (editId) {
+        await updateDoc(doc(db, "mistakes_pastel", editId), obj);
+        setEditId(null);
+      } else {
+        await addDoc(colRef, obj);
+      }
+      setGlitch('');
+      setPatch('');
+      setDataFix(new Date());
+    } catch (error) {
+      Alert.alert("Erro", "Não foi possível salvar os dados.");
     }
-    setTitulo(''); setLicao(''); setDataResolvido(new Date());
-  };
-
-  const abrirConfirmacao = (id: string) => {
-    setIdParaDeletar(id);
-    setModalExcluir(true);
-  };
-
-  const deletar = async () => {
-    await deleteDoc(doc(db, "mistakes", idParaDeletar));
-    setModalExcluir(false);
   };
 
   return (
     <View style={styles.container}>
-      {/* Create / Update Section */}
-      <TextInput style={styles.input} placeholder="Erro cometido" value={titulo} onChangeText={setTitulo} />
-      <TextInput style={styles.input} placeholder="Lição aprendida" value={licao} onChangeText={setLicao} />
-      
-      <TouchableOpacity style={styles.dateBtn} onPress={() => setShowPicker(true)}>
-        <Text>📅 Resolvido em: {dataResolvido.toLocaleDateString()}</Text>
-      </TouchableOpacity>
+      {/* Formulário de Cadastro/Edição */}
+      <View style={styles.formCard}>
+        <TextInput
+          style={styles.input}
+          placeholder="O que aconteceu?"
+          value={glitch}
+          onChangeText={setGlitch}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Lição aprendida"
+          value={patch}
+          onChangeText={setPatch}
+        />
 
-      {showPicker && (
-        <DateTimePicker value={dataResolvido} mode="date" onChange={(e, d) => { setShowPicker(false); if(d) setDataResolvido(d); }} />
-      )}
+        <TouchableOpacity style={styles.dateBtn} onPress={() => setShowPicker(true)}>
+          <Text style={styles.dateText}>🗓 Data: {dataFix.toLocaleDateString()}</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.saveBtn} onPress={salvar}>
-        <Text style={styles.saveBtnText}>{editId ? "Atualizar" : "Salvar no Banco"}</Text>
-      </TouchableOpacity>
+        {showPicker && (
+          <DateTimePicker
+            value={dataFix}
+            mode="date"
+            onChange={(e, d) => { setShowPicker(false); if (d) setDataFix(d); }}
+          />
+        )}
 
-      {/* Read Section */}
+        <TouchableOpacity style={styles.saveBtn} onPress={salvarLog}>
+          <Text style={styles.saveBtnText}>{editId ? "ATUALIZAR" : "SALVAR APRENDIZADO"}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Listagem de Itens (Read) */}
       <FlatList
-        data={erros}
+        data={logs}
+        keyExtractor={item => item.id}
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{item.titulo}</Text>
-            <Text>💡 {item.licao}</Text>
+
+            <Text style={styles.label}>Mistake</Text>
+            <Text style={styles.cardTitle}>{item.glitch}</Text>
+
+            <Text style={styles.label}>Aprendizagem</Text>
+            <Text style={styles.cardPatch}>💡 {item.patch}</Text>
+
+            <Text style={styles.label}>Data</Text>
+            <Text style={styles.cardDate}>
+              {item.data && item.data.seconds
+                ? new Date(item.data.seconds * 1000).toLocaleDateString()
+                : new Date(item.data).toLocaleDateString()}
+            </Text>
+
             <View style={styles.actions}>
-              <TouchableOpacity onPress={() => { setEditId(item.id); setTitulo(item.titulo); setLicao(item.licao); }}>
-                <Text style={{color: 'blue'}}>Editar</Text>
+              <TouchableOpacity onPress={() => { setEditId(item.id); setGlitch(item.glitch); setPatch(item.patch); }}>
+                <Text style={styles.actionEmoji}>✎</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => abrirConfirmacao(item.id)}>
-                <Text style={{color: 'red'}}>Excluir</Text>
+              <TouchableOpacity onPress={() => { setIdToDelete(item.id); setModalDelete(true); }}>
+                <Text style={styles.actionEmoji}>⛌</Text>
               </TouchableOpacity>
             </View>
           </View>
         )}
       />
 
-      {/* Modal Section (Requisito: Confirmação de Exclusão) */}
-      <Modal visible={modalExcluir} transparent animationType="slide">
-        <View style={styles.modalCont}>
+      {/* Modal de Confirmação de Exclusão */}
+      <Modal visible={modalDelete} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Tem certeza que deseja apagar?</Text>
-            <View style={styles.actions}>
-              <TouchableOpacity onPress={() => setModalExcluir(false)}><Text>Cancelar</Text></TouchableOpacity>
-              <TouchableOpacity onPress={deletar}><Text style={{color: 'red', fontWeight: 'bold'}}>APAGAR</Text></TouchableOpacity>
+            <Text style={styles.modalTitle}>Remover registro?</Text>
+            <Text style={styles.modalSub}>Tem certeza que deseja apagar este aprendizado?</Text>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalDelete(false)}>
+                <Text style={{ color: '#1976D2', fontWeight: 'bold' }}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.confirmBtn} onPress={async () => { await deleteDoc(doc(db, "mistakes_pastel", idToDelete)); setModalDelete(false); }}>
+                <Text style={{ color: '#FFF', fontWeight: 'bold' }}>Sim, excluir</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
+      {/* Logout */}
       <TouchableOpacity onPress={async () => { await signOut(auth); navigation.replace('Login'); }}>
-        <Text style={styles.logout}>Sair da Conta</Text>
+        <Text style={styles.logoutText}>Sair da Conta</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#F5F5F5' },
-  input: { backgroundColor: '#FFF', padding: 12, borderRadius: 5, marginBottom: 10, borderWidth: 1, borderColor: '#DDD' },
-  dateBtn: { padding: 12, backgroundColor: '#E0E0E0', borderRadius: 5, marginBottom: 10, alignItems: 'center' },
-  saveBtn: { backgroundColor: '#FFB300', padding: 15, borderRadius: 5, alignItems: 'center', marginBottom: 20 },
-  saveBtnText: { fontWeight: 'bold', fontSize: 16 },
-  card: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 10, elevation: 3 },
-  cardTitle: { fontSize: 18, fontWeight: 'bold' },
-  actions: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 10 },
-  modalCont: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', padding: 20 },
-  modalBox: { backgroundColor: '#FFF', padding: 20, borderRadius: 10, alignItems: 'center' },
-  modalTitle: { fontSize: 18, marginBottom: 20 },
-  logout: { textAlign: 'center', marginTop: 20, color: 'gray' }
+  container: { flex: 1, padding: 15, backgroundColor: '#E3F2FD' },
+  formCard: { backgroundColor: '#FFF', padding: 15, borderRadius: 15, marginBottom: 20, elevation: 4 },
+  input: { borderBottomWidth: 1, borderBottomColor: '#BBDEFB', padding: 10, marginBottom: 15 },
+  dateBtn: { padding: 10, marginBottom: 15 },
+  dateText: { color: '#1976D2', fontWeight: 'bold', fontSize: 16 },
+  saveBtn: { backgroundColor: '#BBDEFB', padding: 15, borderRadius: 10, alignItems: 'center' },
+  saveBtnText: { color: '#1976D2', fontWeight: 'bold' },
+
+  // Estilo do Cartão de Mistake
+  card: {
+    backgroundColor: '#FFF',
+    padding: 15,
+    borderRadius: 12,
+    marginBottom: 15,
+    elevation: 3,
+    borderLeftWidth: 5,
+    borderLeftColor: '#42A5F5'
+  },
+  label: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#90A4AE',
+    textTransform: 'uppercase',
+    marginBottom: 2,
+    marginTop: 8
+  },
+  cardTitle: { fontSize: 18, fontWeight: 'bold', color: '#1976D2' },
+  cardPatch: {
+    color: '#546E7A',
+    fontSize: 15,
+    backgroundColor: '#F0F4F8',
+    padding: 8,
+    borderRadius: 5,
+    marginTop: 2
+  },
+  cardDate: { fontSize: 14, color: '#1976D2', fontWeight: '500' },
+
+  // Ações
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#E3F2FD',
+    paddingTop: 10
+  },
+  actionEmoji: { fontSize: 24, marginLeft: 25 },
+
+  // Modal
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center' },
+  modalBox: { backgroundColor: '#FFF', padding: 25, borderRadius: 20, width: '80%', alignItems: 'center' },
+  modalTitle: { fontSize: 18, fontWeight: 'bold', color: '#1976D2', marginBottom: 10 },
+  modalSub: { textAlign: 'center', color: '#546E7A', marginBottom: 20 },
+  modalButtons: { flexDirection: 'row', justifyContent: 'space-around', width: '100%' },
+  confirmBtn: { backgroundColor: '#EF5350', padding: 10, borderRadius: 8, minWidth: 100, alignItems: 'center' },
+  cancelBtn: { padding: 10, minWidth: 100, alignItems: 'center' },
+
+  logoutText: { textAlign: 'center', marginTop: 10, color: '#90A4AE', fontWeight: 'bold' }
 });

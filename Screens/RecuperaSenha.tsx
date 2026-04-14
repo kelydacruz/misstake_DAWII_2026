@@ -13,7 +13,7 @@ import { RootStackParamList } from '../App';
 
 type RecoverScreenProp = NativeStackNavigationProp<RootStackParamList, 'RecuperaSenha'>;
 
-export default function RecoverPassword() {
+export default function RecuperaSenha() {
   const [email, setEmail] = useState('');
   const navigation = useNavigation<RecoverScreenProp>();
 
@@ -29,7 +29,7 @@ export default function RecoverPassword() {
         navigation.goBack();
       })
       .catch((erro) => {
-        Alert.alert("Erro", erro.message);
+        Alert.alert("Erro", "Não foi possível enviar o link. Verifique o e-mail digitado.");
       });
   };
 
@@ -37,21 +37,23 @@ export default function RecoverPassword() {
     <View style={styles.container}>
 
       <View style={styles.card}>
-        <Text style={styles.title}>🔐 Recuperar Senha</Text>
+        {/* Título com o símbolo solicitado */}
+        <Text style={styles.title}>🛈 Recuperar Acesso</Text>
         <Text style={styles.subtitle}>
-          Digite seu e-mail para receber o link
+          Enviaremos um link de redefinição para o seu e-mail
         </Text>
 
         <TextInput
           style={styles.input}
           placeholder='E-mail cadastrado'
+          placeholderTextColor="#90A4AE"
           autoCapitalize="none"
           keyboardType="email-address"
           onChangeText={setEmail}
           value={email}
         />
 
-        {/* BOTÃO ENVIAR */}
+        {/* BOTÃO ENVIAR - Estilo Azul Pastel */}
         <TouchableOpacity style={styles.primaryBtn} onPress={recuperarSenha}>
           <Text style={styles.primaryBtnText}>Enviar Link</Text>
         </TouchableOpacity>
@@ -61,7 +63,7 @@ export default function RecoverPassword() {
           style={styles.secondaryBtn}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.btnText}>Voltar</Text>
+          <Text style={styles.btnText}>Cancelar</Text>
         </TouchableOpacity>
 
       </View>
@@ -73,45 +75,48 @@ export default function RecoverPassword() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#BBDEFB', // Azul Pastel de fundo (igual ao Login)
     justifyContent: 'center',
     padding: 20
   },
 
   card: {
     backgroundColor: '#fff',
-    borderRadius: 15,
+    borderRadius: 20,
     padding: 25,
+    elevation: 5,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.1,
     shadowRadius: 10,
-    elevation: 5
   },
 
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    color: '#333',
-    textAlign: 'center'
+    color: '#1976D2', // Azul padrão do tema
+    textAlign: 'center',
+    marginBottom: 10
   },
 
   subtitle: {
     textAlign: 'center',
-    color: '#777',
-    marginBottom: 20
+    color: '#607D8B',
+    marginBottom: 20,
+    lineHeight: 20
   },
 
   input: {
-    backgroundColor: '#f2f4f8',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 15
+    backgroundColor: '#F0F4F8',
+    borderRadius: 10,
+    padding: 15,
+    marginBottom: 15,
+    color: '#333'
   },
 
   primaryBtn: {
-    backgroundColor: '#4CAF50',
-    padding: 14,
-    borderRadius: 8,
+    backgroundColor: '#42A5F5', // Azul pastel do botão principal
+    padding: 15,
+    borderRadius: 10,
     alignItems: 'center'
   },
 
@@ -122,15 +127,13 @@ const styles = StyleSheet.create({
   },
 
   secondaryBtn: {
-    backgroundColor: '#555',
     padding: 12,
-    borderRadius: 8,
     alignItems: 'center',
     marginTop: 10
   },
 
   btnText: {
-    color: '#fff',
+    color: '#90A4AE',
     fontWeight: 'bold'
   }
 });

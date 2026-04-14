@@ -2,50 +2,40 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { auth } from '../firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../App';
 
-export default function Login() {
+export default function Login({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  const fazerLogin = () => {
+  const entrar = () => {
     signInWithEmailAndPassword(auth, email, senha)
       .then(() => navigation.replace('Home'))
-      .catch(() => Alert.alert("Erro", "Email ou senha inválidos."));
+      .catch(() => Alert.alert("Erro", "Acesso negado."));
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.logo}>🧠 MissTake</Text>
-      <Text style={styles.subtitle}>Transformando erros em aprendizado</Text>
-      
-      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Senha" secureTextEntry value={senha} onChangeText={setSenha} />
-
-      <TouchableOpacity style={styles.button} onPress={fazerLogin}>
-        <Text style={styles.buttonText}>Entrar</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-        <Text style={styles.link}>Não tem conta? Cadastre-se</Text>
-      </TouchableOpacity>
-      
-      <TouchableOpacity onPress={() => navigation.navigate('RecuperaSenha')}>
-        <Text style={styles.link}>Esqueci minha senha</Text>
-      </TouchableOpacity>
+      <Text style={styles.title}>MissTake</Text>
+      <View style={styles.card}>
+        <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} />
+        <TextInput style={styles.input} placeholder="Senha" secureTextEntry value={senha} onChangeText={setSenha} />
+        <TouchableOpacity style={styles.btn} onPress={entrar}>
+          <Text style={styles.btnText}>ENTRAR</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+          <Text style={styles.link}>Criar uma conta</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#263238', justifyContent: 'center', padding: 20 },
-  logo: { fontSize: 40, fontWeight: 'bold', color: '#FFB300', textAlign: 'center' },
-  subtitle: { color: '#B0BEC5', textAlign: 'center', marginBottom: 30 },
-  input: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 15 },
-  button: { backgroundColor: '#FFB300', padding: 15, borderRadius: 8, alignItems: 'center' },
-  buttonText: { color: '#263238', fontWeight: 'bold', fontSize: 18 },
-  link: { color: '#FFF', textAlign: 'center', marginTop: 15 }
+  container: { flex: 1, backgroundColor: '#BBDEFB', justifyContent: 'center', padding: 20 },
+  title: { fontSize: 32, fontWeight: 'bold', color: '#FFF', textAlign: 'center', marginBottom: 20 },
+  card: { backgroundColor: '#FFF', padding: 25, borderRadius: 20, elevation: 5 },
+  input: { backgroundColor: '#F0F4F8', padding: 15, borderRadius: 10, marginBottom: 15 },
+  btn: { backgroundColor: '#42A5F5', padding: 15, borderRadius: 10, alignItems: 'center' },
+  btnText: { color: '#FFF', fontWeight: 'bold' },
+  link: { textAlign: 'center', marginTop: 15, color: '#1976D2' }
 });

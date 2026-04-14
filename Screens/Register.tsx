@@ -28,11 +28,11 @@ export default function Register() {
 
     createUserWithEmailAndPassword(auth, email, senha)
       .then(() => {
-        Alert.alert("Sucesso!", "Conta criada!");
+        Alert.alert("Sucesso!", "Sua conta MissTake foi criada!");
         navigation.replace('Home');
       })
       .catch((erro) => {
-        Alert.alert("Erro", erro.message);
+        Alert.alert("Erro", "Não foi possível criar a conta. Verifique os dados.");
       });
   };
 
@@ -40,15 +40,17 @@ export default function Register() {
     <View style={styles.container}>
 
       <View style={styles.card}>
-        <Text style={styles.title}>✨ Criar Conta</Text>
+        <Text style={styles.title}>Nova Conta</Text>
         <Text style={styles.subtitle}>
-          Cadastre-se para começar
+          Comece a transformar seus erros em aprendizados
         </Text>
 
         <TextInput
           style={styles.input}
           placeholder='E-mail'
+          placeholderTextColor="#90A4AE"
           autoCapitalize="none"
+          keyboardType="email-address"
           onChangeText={setEmail}
           value={email}
         />
@@ -57,6 +59,7 @@ export default function Register() {
           <TextInput
             style={styles.passwordInput}
             placeholder='Senha'
+            placeholderTextColor="#90A4AE"
             secureTextEntry={!mostrarSenha}
             onChangeText={setSenha}
             value={senha}
@@ -64,22 +67,22 @@ export default function Register() {
 
           <TouchableOpacity onPress={() => setMostrarSenha(!mostrarSenha)}>
             <Text style={styles.showText}>
-              {mostrarSenha ? "Ocultar" : "Mostrar"}
+              {mostrarSenha ? "Ocultar" : "Exibir"}
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* BOTÃO CADASTRAR */}
+        {/* BOTÃO CADASTRAR - Estilo Azul Pastel */}
         <TouchableOpacity style={styles.primaryBtn} onPress={cadastrar}>
-          <Text style={styles.primaryBtnText}>Cadastrar</Text>
+          <Text style={styles.primaryBtnText}>Criar Minha Conta</Text>
         </TouchableOpacity>
 
-        {/* VOLTAR */}
+        {/* VOLTAR AO LOGIN */}
         <TouchableOpacity
           style={styles.secondaryBtn}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.btnText}>Voltar ao Login</Text>
+          <Text style={styles.btnText}>Já tenho uma conta</Text>
         </TouchableOpacity>
 
       </View>
@@ -91,64 +94,70 @@ export default function Register() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#BBDEFB', // Fundo Azul Pastel
     justifyContent: 'center',
     padding: 20
   },
 
   card: {
     backgroundColor: '#fff',
-    borderRadius: 15,
+    borderRadius: 20,
     padding: 25,
+    elevation: 5,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.1,
     shadowRadius: 10,
-    elevation: 5
   },
 
   title: {
     fontSize: 26,
     fontWeight: 'bold',
-    color: '#333',
-    textAlign: 'center'
+    color: '#1976D2',
+    textAlign: 'center',
+    marginBottom: 5
   },
 
   subtitle: {
     textAlign: 'center',
-    color: '#777',
-    marginBottom: 20
+    color: '#607D8B',
+    marginBottom: 20,
+    fontSize: 14,
+    lineHeight: 20
   },
 
   input: {
-    backgroundColor: '#f2f4f8',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10
+    backgroundColor: '#F0F4F8',
+    borderRadius: 10,
+    padding: 15,
+    marginBottom: 10,
+    color: '#333'
   },
 
   passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f2f4f8',
-    borderRadius: 8,
+    backgroundColor: '#F0F4F8',
+    borderRadius: 10,
     paddingHorizontal: 10,
-    marginBottom: 15
+    marginBottom: 20
   },
 
   passwordInput: {
     flex: 1,
-    padding: 12
+    padding: 15,
+    color: '#333'
   },
 
   showText: {
-    color: '#4CAF50',
-    fontWeight: 'bold'
+    color: '#42A5F5',
+    fontWeight: 'bold',
+    fontSize: 12
   },
 
   primaryBtn: {
-    backgroundColor: '#4CAF50',
-    padding: 14,
-    borderRadius: 8,
+    backgroundColor: '#42A5F5',
+    padding: 15,
+    borderRadius: 10,
     alignItems: 'center'
   },
 
@@ -159,15 +168,13 @@ const styles = StyleSheet.create({
   },
 
   secondaryBtn: {
-    backgroundColor: '#555',
     padding: 12,
-    borderRadius: 8,
     alignItems: 'center',
     marginTop: 10
   },
 
   btnText: {
-    color: '#fff',
+    color: '#90A4AE',
     fontWeight: 'bold'
   }
 });
