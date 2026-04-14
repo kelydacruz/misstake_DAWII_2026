@@ -1,287 +1,125 @@
 import React, { useState, useEffect } from 'react';
-import {
-  StyleSheet, Text, View,
-  TextInput, FlatList,
-  TouchableOpacity, Alert
-} from 'react-native';
-
+import { StyleSheet, Text, View, TextInput, FlatList, TouchableOpacity, Alert, Modal } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-
 import { auth, db } from '../firebase';
 import { signOut } from 'firebase/auth';
-
-import {
-  collection, addDoc, onSnapshot,
-  query, where, deleteDoc, doc, updateDoc
-} from 'firebase/firestore';
-
+import { collection, addDoc, onSnapshot, query, where, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../App';
 
-type HomeScreenProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
-
 export default function Home() {
-
-  const navigation = useNavigation<HomeScreenProp>();
-
-  const [nomeLugar, setNomeLugar] = useState('');
-  const [descricao, setDescricao] = useState('');
-  const [lugares, setLugares] = useState<any[]>([]);
-  const [data, setData] = useState(new Date());
-  const [showDate, setShowDate] = useState(false);
-
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [titulo, setTitulo] = useState('');
+  const [licao, setLicao] = useState('');
+  const [erros, setErros] = useState<any[]>([]);
+  const [dataResolvido, setDataResolvido] = useState(new Date());
+  const [showPicker, setShowPicker] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [modalExcluir, setModalExcluir] = useState(false);
+  const [idParaDeletar, setIdParaDeletar] = useState('');
 
-  const lugaresRef = collection(db, "lugares");
+  const colRef = collection(db, "mistakes");
 
   useEffect(() => {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const q = query(
-      lugaresRef,
-      where("userId", "==", user.uid)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const lista = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-
-      setLugares(lista);
+    const q = query(colRef, where("userId", "==", auth.currentUser?.uid));
+    const unsub = onSnapshot(q, (snap) => {
+      setErros(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     });
-
-    return () => unsubscribe();
+    return unsub;
   }, []);
 
-  // CREATE OU UPDATE
-  const salvarLugar = async () => {
-    if (!nomeLugar) {
-      Alert.alert("Erro", "Digite o nome do lugar");
-      return;
-    }
-
+  const salvar = async () => {
+    if (!titulo || !licao) return Alert.alert("Aviso", "Preencha os campos!");
+    const obj = { titulo, licao, data: dataResolvido, userId: auth.currentUser?.uid };
+    
     if (editId) {
-      await updateDoc(doc(db, "lugares", editId), {
-        nome: nomeLugar,
-        descricao,
-        data
-      });
-
+      await updateDoc(doc(db, "mistakes", editId), obj);
       setEditId(null);
     } else {
-      await addDoc(lugaresRef, {
-        nome: nomeLugar,
-        descricao,
-        data,
-        userId: auth.currentUser?.uid
-      });
+      await addDoc(colRef, obj);
     }
-
-    setNomeLugar('');
-    setDescricao('');
+    setTitulo(''); setLicao(''); setDataResolvido(new Date());
   };
 
-  // EDITAR
-  const editarLugar = (item: any) => {
-    setNomeLugar(item.nome);
-    setDescricao(item.descricao);
-    setData(new Date(item.data.seconds * 1000));
-    setEditId(item.id);
+  const abrirConfirmacao = (id: string) => {
+    setIdParaDeletar(id);
+    setModalExcluir(true);
   };
 
-  // DELETE
-  const deletarLugar = async (id: string) => {
-    await deleteDoc(doc(db, "lugares", id));
-  };
-
-  // LOGOUT
-  const deslogar = async () => {
-    try {
-      await signOut(auth);
-      navigation.replace('Login');
-    } catch {
-      Alert.alert("Erro", "Não foi possível sair");
-    }
+  const deletar = async () => {
+    await deleteDoc(doc(db, "mistakes", idParaDeletar));
+    setModalExcluir(false);
   };
 
   return (
     <View style={styles.container}>
-
-      <Text style={styles.title}>🌍 Meus Lugares</Text>
-      <Text style={styles.email}>{auth.currentUser?.email}</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Nome do lugar"
-        value={nomeLugar}
-        onChangeText={setNomeLugar}
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Descrição"
-        value={descricao}
-        onChangeText={setDescricao}
-      />
-
-      <TouchableOpacity
-        style={styles.dateBtn}
-        onPress={() => setShowDate(true)}
-      >
-        <Text>📅 Escolher data</Text>
+      {/* Create / Update Section */}
+      <TextInput style={styles.input} placeholder="Erro cometido" value={titulo} onChangeText={setTitulo} />
+      <TextInput style={styles.input} placeholder="Lição aprendida" value={licao} onChangeText={setLicao} />
+      
+      <TouchableOpacity style={styles.dateBtn} onPress={() => setShowPicker(true)}>
+        <Text>📅 Resolvido em: {dataResolvido.toLocaleDateString()}</Text>
       </TouchableOpacity>
 
-      {showDate && (
-        <DateTimePicker
-          value={data}
-          mode="date"
-          onChange={(e, d) => {
-            setShowDate(false);
-            if (d) setData(d);
-          }}
-        />
+      {showPicker && (
+        <DateTimePicker value={dataResolvido} mode="date" onChange={(e, d) => { setShowPicker(false); if(d) setDataResolvido(d); }} />
       )}
 
-      {/* BOTÃO SALVAR / EDITAR */}
-      <TouchableOpacity
-        style={styles.addBtn}
-        onPress={salvarLugar}
-      >
-        <Text style={styles.btnText}>
-          {editId ? "Salvar Alteração" : "Adicionar Lugar"}
-        </Text>
+      <TouchableOpacity style={styles.saveBtn} onPress={salvar}>
+        <Text style={styles.saveBtnText}>{editId ? "Atualizar" : "Salvar no Banco"}</Text>
       </TouchableOpacity>
 
-      {/* LISTA */}
+      {/* Read Section */}
       <FlatList
-        data={lugares}
-        keyExtractor={(item) => item.id}
+        data={erros}
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Text style={styles.nome}>{item.nome}</Text>
-            <Text>{item.descricao}</Text>
-
-            <Text style={styles.data}>
-              📅 {new Date(item.data.seconds * 1000).toLocaleDateString()}
-            </Text>
-
-            <View style={{ flexDirection: 'row', marginTop: 10 }}>
-
-              <TouchableOpacity
-                style={styles.editBtn}
-                onPress={() => editarLugar(item)}
-              >
-                <Text style={styles.btnText}>Editar</Text>
+            <Text style={styles.cardTitle}>{item.titulo}</Text>
+            <Text>💡 {item.licao}</Text>
+            <View style={styles.actions}>
+              <TouchableOpacity onPress={() => { setEditId(item.id); setTitulo(item.titulo); setLicao(item.licao); }}>
+                <Text style={{color: 'blue'}}>Editar</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.deleteBtn}
-                onPress={() => deletarLugar(item.id)}
-              >
-                <Text style={styles.btnText}>Excluir</Text>
+              <TouchableOpacity onPress={() => abrirConfirmacao(item.id)}>
+                <Text style={{color: 'red'}}>Excluir</Text>
               </TouchableOpacity>
-
             </View>
           </View>
         )}
       />
 
-      <TouchableOpacity onPress={deslogar}>
-        <Text style={styles.logout}>Sair</Text>
-      </TouchableOpacity>
+      {/* Modal Section (Requisito: Confirmação de Exclusão) */}
+      <Modal visible={modalExcluir} transparent animationType="slide">
+        <View style={styles.modalCont}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Tem certeza que deseja apagar?</Text>
+            <View style={styles.actions}>
+              <TouchableOpacity onPress={() => setModalExcluir(false)}><Text>Cancelar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={deletar}><Text style={{color: 'red', fontWeight: 'bold'}}>APAGAR</Text></TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
+      <TouchableOpacity onPress={async () => { await signOut(auth); navigation.replace('Login'); }}>
+        <Text style={styles.logout}>Sair da Conta</Text>
+      </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#4CAF50',
-    padding: 15
-  },
-
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 5
-  },
-
-  email: {
-    color: '#e8f5e9',
-    marginBottom: 15
-  },
-
-  input: {
-    backgroundColor: '#fff',
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 8
-  },
-
-  dateBtn: {
-    backgroundColor: '#e8f5e9',
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 10
-  },
-
-  addBtn: {
-    backgroundColor: '#2E7D32',
-    padding: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 10
-  },
-
-  btnText: {
-    color: '#fff',
-    fontWeight: 'bold'
-  },
-
-  card: {
-    backgroundColor: '#fff',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 10
-  },
-
-  nome: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2E7D32'
-  },
-
-  data: {
-    marginTop: 5,
-    color: '#777'
-  },
-
-  editBtn: {
-    flex: 1,
-    backgroundColor: '#2196F3',
-    padding: 8,
-    borderRadius: 6,
-    marginRight: 5,
-    alignItems: 'center'
-  },
-
-  deleteBtn: {
-    flex: 1,
-    backgroundColor: '#f44336',
-    padding: 8,
-    borderRadius: 6,
-    alignItems: 'center'
-  },
-
-  logout: {
-    color: '#fff',
-    textAlign: 'center',
-    marginTop: 10,
-    fontWeight: 'bold'
-  }
+  container: { flex: 1, padding: 20, backgroundColor: '#F5F5F5' },
+  input: { backgroundColor: '#FFF', padding: 12, borderRadius: 5, marginBottom: 10, borderWidth: 1, borderColor: '#DDD' },
+  dateBtn: { padding: 12, backgroundColor: '#E0E0E0', borderRadius: 5, marginBottom: 10, alignItems: 'center' },
+  saveBtn: { backgroundColor: '#FFB300', padding: 15, borderRadius: 5, alignItems: 'center', marginBottom: 20 },
+  saveBtnText: { fontWeight: 'bold', fontSize: 16 },
+  card: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 10, elevation: 3 },
+  cardTitle: { fontSize: 18, fontWeight: 'bold' },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 10 },
+  modalCont: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', padding: 20 },
+  modalBox: { backgroundColor: '#FFF', padding: 20, borderRadius: 10, alignItems: 'center' },
+  modalTitle: { fontSize: 18, marginBottom: 20 },
+  logout: { textAlign: 'center', marginTop: 20, color: 'gray' }
 });
