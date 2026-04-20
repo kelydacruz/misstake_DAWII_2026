@@ -3,15 +3,13 @@ import { getAuth } from "firebase/auth";
 import {getFirestore} from "firebase/firestore";
 
 const firebaseConfig = {
-apiKey: "AIzaSyB7sMayx6BwscCPb1OIXExHHNkZVRBL4Oo",
-  authDomain: "aulayay.firebaseapp.com",
-  projectId: "aulayay",
-  storageBucket: "aulayay.firebasestorage.app",
-  messagingSenderId: "799183413564",
-  appId: "1:799183413564:web:338d79d8f3fead410dfe39"
-
+  apiKey: "AIzaSyCxj3E3Np3hBhrPcJQImPn7N40Nc1jNKiU",
+  authDomain: "aula1-projeto.firebaseapp.com",
+  projectId: "aula1-projeto",
+  storageBucket: "aula1-projeto.firebasestorage.app",
+  messagingSenderId: "315570810306",
+  appId: "1:315570810306:web:6e800077fae4cda0147a5b"
 };
-
 
 const app = initializeApp(firebaseConfig);
 
